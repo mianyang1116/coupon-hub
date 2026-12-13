@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="每日领券" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>每日领券 · 美团 & 淘宝闪购</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <!-- 本地离线二维码生成库，零外部依赖 -->
+  <script src="./assets/qrcode.js"></script>
+  <script src="./assets/qrcode_UTF8.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fb;
+      --border: #e6e8ec;
+      --text: #1f2329;
+      --text-secondary: #646a73;
+      --text-muted: #8f959e;
+      --meituan-bg: #ffd000;
+      --meituan-bg-soft: #fff9db;
+      --meituan-text: #2b2100;
+      --taobao-bg: #ff5000;
+      --taobao-bg-soft: #fff1eb;
+      --taobao-text: #ffffff;
+      --success: #16a34a;
+      --success-soft: #ecfdf3;
+      --info: #2563eb;
+      --info-soft: #eff6ff;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 38px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: var(--surface-soft); }
+    .btn-primary { background: var(--text); color: #ffffff; border-color: var(--text); }
+    .btn-meituan { background: var(--meituan-bg); color: var(--meituan-text); border-color: #f0c000; }
+    .btn-meituan:hover { background: #f5c700; }
+    .btn-taobao { background: var(--taobao-bg); color: var(--taobao-text); border-color: #e64800; }
+    .btn-taobao:hover { background: #e64800; }
+    .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+
+    .banner {
+      margin-top: 12px;
+      padding: 12px 15px;
+      border-radius: 13px;
+      font-size: 13px;
+      border: 1px solid #dbeafe;
+      background: #eff6ff;
+      color: #1e40af;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .banner.warn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+
+    .toolbar {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active { background: var(--text); color: #ffffff; }
+
+    .progress-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--success);
+      background: var(--success-soft);
+      border: 1px solid #bbf7d0;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .search-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+      .topbar { padding: 14px; }
+      .brand h1 { font-size: 16.5px; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card.claimed {
+      border-color: #bbf7d0;
+      background: linear-gradient(180deg, #ffffff 0%, #f7fef9 100%);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .platform-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .platform-tag.meituan { background: var(--meituan-bg-soft); color: #8a6400; border: 1px solid #ffe58f; }
+    .platform-tag.taobao { background: var(--taobao-bg-soft); color: #c43a00; border: 1px solid #ffd5c2; }
+
+    .check-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-btn.done { background: var(--success-soft); color: var(--success); border-color: #86efac; }
+
+    .card-title-row { display: flex; align-items: center; gap: 11px; }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      background: var(--surface-soft);
+    }
+    .card-title { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .card-desc { margin: 3px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+    .card-actions .btn-main {
+      flex: 1;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .modal-head h2 { margin: 0; font-size: 16px; }
+    .close-btn {
+      border: none;
+      background: var(--surface-soft);
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .result-box { display: flex; flex-direction: column; gap: 12px; }
+
+    .tkl-box {
+      background: #fff7ed;
+      border: 1px dashed #fdba74;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .qr-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .qr-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .qr-card svg, .qr-card img {
+      width: 176px;
+      height: 176px;
+      display: block;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .step-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .step-box strong { display: block; margin-bottom: 4px; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(26px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(20, 24, 32, 0.95);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 200;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部栏：干干净净，朋友打开零门槛 -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./assets/icon.svg" alt="每日领券" />
+        <div>
+          <h1>每日领券 · 美团 &amp; 淘宝闪购</h1>
+          <div class="brand-sub">
+            <span>免登录 · 免绑定 · 点一下领当天官方大额券</span>
+            <span id="envBadge" class="badge badge-info">检测设备中</span>
+            <span id="updatedBadge" class="badge badge-ok" style="display:none;"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-primary" id="btnShare" type="button">📤 发给朋友领</button>
+        <button class="btn" id="btnInstallGuide" type="button">📲 装到手机桌面</button>
+      </div>
+    </header>
+
+    <!-- 按设备自动展示 1 句话最简指引 -->
+    <div id="envBanner" class="banner"></div>
+
+    <!-- 平台切换 -->
+    <section class="toolbar">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-filter="all" type="button">全部真券</button>
+        <button class="tab" data-filter="meituan" type="button">🟡 美团外卖 / 闪购</button>
+        <button class="tab" data-filter="taobao" type="button">🟠 淘宝闪购 / 饿了么</button>
+      </div>
+      <span id="progressPill" class="progress-pill">今日已领 0 张</span>
+    </section>
+
+    <!-- 快捷搜索 -->
+    <div class="search-row">
+      <input id="searchInput" class="search-input" type="search" placeholder="快速搜索：外卖、闪购、水果、超市、免单、大牌..." />
+    </div>
+
+    <!-- 真券卡片列表 -->
+    <main id="couponGrid" class="grid"></main>
+
+    <footer class="footer-note">
+      所有入口均为美团、淘宝闪购/饿了么官方正规活动领券页，不收集账号密码，放心使用。<br />
+      每天点外卖、买闪购前顺手点一遍，挑最大额的红包用就行！
+    </footer>
+  </div>
+
+  <!-- 领券详情 / 扫码 / 小程序码 / 口令弹窗 -->
+  <div id="couponModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="couponModalTitle">领券入口</h2>
+        <button class="close-btn" data-close="couponModal" type="button">&times;</button>
+      </div>
+      <div id="couponModalBody" class="result-box"></div>
+    </div>
+  </div>
+
+  <!-- 苹果 & 安卓添加到桌面指引 -->
+  <div id="guideModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📲 装到手机桌面（像 App 一样一键打开）</h2>
+        <button class="close-btn" data-close="guideModal" type="button">&times;</button>
+      </div>
+      <div class="step-box">
+        <strong>🍎 苹果手机（iPhone）</strong>
+        1. 用系统自带 <b>Safari 浏览器</b> 打开本页；<br />
+        2. 点屏幕底部中间的 <b>分享图标（方框向上箭头）</b>；<br />
+        3. 下滑点 <b>「添加到主屏幕」</b> → 完成！
+      </div>
+      <div class="step-box">
+        <strong>🤖 安卓手机（华为 / 小米 / OPPO / vivo / 三星）</strong>
+        1. 用手机浏览器打开本页；<br />
+        2. 点右上角或底部的 <b>菜单（⋮ / ≡）</b>；<br />
+        3. 点 <b>「添加到主屏幕」</b> 或 <b>「安装应用」</b> → 完成！
+      </div>
+      <div class="step-box">
+        <strong>💬 在微信里打开的？</strong>
+        直接点右上角 <b>「⋯」→「收藏」或「浮窗」</b>，点外卖前在微信里顺手点开领券也很方便！
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      if (window.qrcode && window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs['UTF-8']) {
+        window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8'];
+      }
+
+      const LS_CLAIMED = 'daily_coupon_claimed_v3';
+
+      let coupons = [];
+      let updatedAt = '';
+      let currentFilter = 'all';
+      let keyword = '';
+
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function loadClaimed() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(LS_CLAIMED) || '{}');
+          if (parsed.date === getTodayKey() && parsed.map) return parsed.map;
+        } catch (e) {}
+        return {};
+      }
+
+      function saveClaimed(map) {
+        localStorage.setItem(LS_CLAIMED, JSON.stringify({ date: getTodayKey(), map }));
+      }
+
+      function detectEnv() {
+        const ua = navigator.userAgent || '';
+        if (/MicroMessenger/i.test(ua)) return 'wechat';
+        if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/Android/i.test(ua)) return 'android';
+        return 'desktop';
+      }
+
+      const ENV = detectEnv();
+
+      function isSafeHttpUrl(url) {
+        return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // 同步优先的剪贴板复制，确保 iPhone Safari 100% 复制成功
+      function copyTextSyncFirst(text) {
+        if (!text) return false;
+        let ok = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {}
+
+        if (!ok && navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).catch(() => {});
+          ok = true;
+        }
+        return ok;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+      }
+
+      function openModal(id) { document.getElementById(id).classList.add('open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+      function createQrSvg(text) {
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          return qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+        } catch (e) { return ''; }
+      }
+
+      function markClaimed(id, silent) {
+        const map = loadClaimed();
+        map[id] = true;
+        saveClaimed(map);
+        render();
+        if (!silent) showToast('✅ 已标记为今日已领');
+      }
+
+      function toggleClaimed(id) {
+        const map = loadClaimed();
+        map[id] = !map[id];
+        saveClaimed(map);
+        render();
+      }
+
+      // 打开领券二维码 / 微信小程序码 / 口令详情弹窗
+      function openDetailModal(item, autoCopiedTkl) {
+        const isMt = item.platform === 'meituan';
+        const hasUrl = isSafeHttpUrl(item.url);
+        const hasTkl = Boolean(item.tkl && item.tkl.trim());
+        const hasMini = isSafeHttpUrl(item.mini_code);
+
+        document.getElementById('couponModalTitle').textContent = item.title;
+        const body = document.getElementById('couponModalBody');
+
+        let html = '';
+
+        if (autoCopiedTkl && hasTkl) {
+          html += `
+            <div style="background:var(--success-soft);border:1px solid #86efac;color:#166534;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;">
+              ✅ 领券口令已自动复制！现在直接切回【${isMt ? '美团' : '淘宝 / 饿了么'} App】就会自动弹窗领券。
+            </div>
+          `;
+        }
+
+        if (hasTkl) {
+          html += `
+            <div class="tkl-box">
+              <div style="font-weight:700;margin-bottom:5px;">📋 ${isMt ? '美团领券口令' : '淘宝闪购 / 饿了么口令'}</div>
+              <div style="font-family:monospace;font-size:12.5px;color:var(--text);">${escapeHtml(item.tkl)}</div>
+              <button id="mCopyTkl" class="btn ${isMt ? 'btn-meituan' : 'btn-taobao'}" style="width:100%;margin-top:10px;min-height:42px;" type="button">
+                📋 再次一键复制口令
+              </button>
+            </div>
+          `;
+        }
+
+        if (hasUrl) {
+          html += `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="mOpenUrl" class="btn ${isMt ? 'btn-meituan' : 'btn-taobao'}" style="flex:1;min-height:44px;font-size:14px;" type="button">
+                🚀 直接打开官方领券页
+              </button>
+              <button id="mCopyUrl" class="btn" type="button">复制链接</button>
+            </div>
+          `;
+        }
+
+        const qrSvg = hasUrl ? createQrSvg(item.url) : '';
+        if (hasMini || qrSvg) {
+          html += `<div class="qr-grid">`;
+          if (hasMini) {
+            html += `
+              <div class="qr-card">
+                <img src="${escapeHtml(item.mini_code)}" alt="官方小程序码" />
+                <span style="font-size:12px;font-weight:700;">官方微信小程序码</span>
+                <span style="font-size:11px;color:var(--text-muted);">${ENV === 'wechat' ? '长按上方图片识别领券' : '手机微信扫一扫直达'}</span>
+              </div>
+            `;
+          }
+          if (qrSvg) {
+            html += `
+              <div class="qr-card">
+                ${qrSvg}
+                <span style="font-size:12px;font-weight:700;">手机扫码领券</span>
+                <span style="font-size:11px;color:var(--text-muted);">${isMt ? '微信 / 美团扫一扫' : '淘宝 / 浏览器扫一扫'}</span>
+              </div>
+            `;
+          }
+          html += `</div>`;
+        }
+
+        body.innerHTML = html;
+
+        if (hasTkl) {
+          document.getElementById('mCopyTkl').onclick = () => {
+            const ok = copyTextSyncFirst(item.tkl.trim());
+            showToast(ok ? '✅ 口令已复制！切回 App 自动弹窗领券' : '请长按上方文字手动复制');
+          };
+        }
+        if (hasUrl) {
+          document.getElementById('mOpenUrl').onclick = () => {
+            markClaimed(item.id, true);
+            window.open(item.url.trim(), '_blank', 'noopener,noreferrer');
+          };
+          document.getElementById('mCopyUrl').onclick = () => {
+            const ok = copyTextSyncFirst(item.url.trim());
+            showToast(ok ? '✅ 领券链接已复制' : '复制失败');
+          };
+        }
+
+        openModal('couponModal');
+      }
+
+      // 主按钮点击（全同步手势，彻底兼容苹果 Safari & 安卓 & 微信）
+      function handlePrimaryClick(item) {
+        const isMt = item.platform === 'meituan';
+        const hasUrl = isSafeHttpUrl(item.url);
+        const hasTkl = Boolean(item.tkl && item.tkl.trim());
+
+        // 电脑端：直接弹二维码 + 微信小程序码
+        if (ENV === 'desktop') {
+          openDetailModal(item, false);
+          return;
+        }
+
+        // 手机端（苹果 / 安卓 / 微信）：
+        // 淘宝闪购 / 饿了么：有口令时一键同步复制并弹窗提示切回淘宝/饿了么
+        if (!isMt && hasTkl) {
+          const ok = copyTextSyncFirst(item.tkl.trim());
+          markClaimed(item.id, true);
+          showToast(ok ? '✅ 口令已复制！切回淘宝/饿了么 App 自动弹窗领券' : '请点击弹窗里的口令复制');
+          openDetailModal(item, ok);
+          return;
+        }
+
+        // 微信里点美团且有官方小程序码：直接跳短链（微信内美团短链顺滑直达），也可以点次按钮长按小程序码
+        if (hasUrl) {
+          markClaimed(item.id, true);
+          window.open(item.url.trim(), '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        if (hasTkl) {
+          const ok = copyTextSyncFirst(item.tkl.trim());
+          markClaimed(item.id, true);
+          openDetailModal(item, ok);
+          return;
+        }
+
+        openDetailModal(item, false);
+      }
+
+      function renderEnvBanner() {
+        const badge = document.getElementById('envBadge');
+        const banner = document.getElementById('envBanner');
+        const map = {
+          ios: {
+            label: '🍎 苹果手机',
+            warn: false,
+            text: '美团点黄色按钮直接领；淘宝闪购/饿了么点橙色按钮一键复制口令后，切回淘宝或饿了么 App 自动弹窗领券。'
+          },
+          android: {
+            label: '🤖 安卓手机',
+            warn: false,
+            text: '美团点黄色按钮直达官方领券页；淘宝闪购/饿了么点橙色按钮一键复制口令，打开淘宝或饿了么自动弹窗领券。'
+          },
+          wechat: {
+            label: '💬 微信内打开',
+            warn: true,
+            text: '微信里领【美团】直接点黄色按钮或点「微信码」长按识别；领【淘宝闪购】点橙色按钮复制口令后切回淘宝 App 即可领券！'
+          },
+          desktop: {
+            label: '💻 电脑网页端',
+            warn: false,
+            text: '点任意卡片会弹出高清二维码和官方微信小程序码，用手机微信 / 美团 / 淘宝扫一扫直接把券领进自己账号。'
+          }
+        };
+        const info = map[ENV] || map.desktop;
+        badge.textContent = info.label;
+        banner.className = 'banner' + (info.warn ? ' warn' : '');
+        banner.textContent = info.text;
+      }
+
+      function render() {
+        renderEnvBanner();
+
+        if (updatedAt) {
+          const ub = document.getElementById('updatedBadge');
+          ub.style.display = 'inline-flex';
+          ub.textContent = '更新于 ' + updatedAt;
+        }
+
+        const claimedMap = loadClaimed();
+        const doneCount = coupons.filter(c => claimedMap[c.id]).length;
+        document.getElementById('progressPill').textContent = `今日已领 ${doneCount} / ${coupons.length}`;
+
+        const kw = keyword.trim().toLowerCase();
+        const list = coupons.filter(item => {
+          if (currentFilter !== 'all' && item.platform !== currentFilter) return false;
+          if (kw && !`${item.title} ${item.desc} ${item.badge}`.toLowerCase().includes(kw)) return false;
+          return true;
+        });
+
+        const grid = document.getElementById('couponGrid');
+        if (coupons.length === 0) {
+          grid.innerHTML = '<div class="empty-state">正在加载今日最新真券列表...</div>';
+          return;
+        }
+        if (list.length === 0) {
+          grid.innerHTML = '<div class="empty-state">没有找到匹配的券，清空搜索词试试看～</div>';
+          return;
+        }
+
+        grid.innerHTML = list.map(item => {
+          const isMt = item.platform === 'meituan';
+          const done = !!claimedMap[item.id];
+          const hasTkl = Boolean(item.tkl && item.tkl.trim());
+          const hasMini = isSafeHttpUrl(item.mini_code);
+
+          let mainText = '';
+          let subText = '';
+          if (ENV === 'desktop') {
+            mainText = '📱 手机扫码领券';
+            subText = hasTkl ? '复制口令' : '直开链接';
+          } else if (isMt) {
+            mainText = '🚀 立即领美团券';
+            subText = hasMini ? '微信码 / 口令' : (hasTkl ? '复制口令' : '扫码');
+          } else {
+            mainText = hasTkl ? '📋 复制口令去淘宝领' : '🚀 直达淘宝闪购领券';
+            subText = hasMini ? '微信码 / 直开' : '直开 / 扫码';
+          }
+
+          return `
+            <article class="card ${done ? 'claimed' : ''}">
+              <div class="card-header">
+                <span class="platform-tag ${isMt ? 'meituan' : 'taobao'}">
+                  ${isMt ? '🟡' : '🟠'} ${escapeHtml(item.badge || (isMt ? '美团' : '淘宝闪购'))}
+                </span>
+                <button class="check-btn ${done ? 'done' : ''}" data-action="check" data-id="${escapeHtml(item.id)}" type="button">
+                  ${done ? '✓ 今日已领' : '○ 标记已领'}
+                </button>
+              </div>
+              <div class="card-title-row">
+                ${isSafeHttpUrl(item.icon) ? `<img class="card-icon" src="${escapeHtml(item.icon)}" alt="" loading="lazy" />` : ''}
+                <div>
+                  <h2 class="card-title">${escapeHtml(item.title)}</h2>
+                  <p class="card-desc">${escapeHtml(item.desc)}</p>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-main ${isMt ? 'btn-meituan' : 'btn-taobao'}" data-action="primary" data-id="${escapeHtml(item.id)}" type="button">
+                  ${mainText}
+                </button>
+                <button class="btn" data-action="detail" data-id="${escapeHtml(item.id)}" type="button">
+                  ${subText}
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      async function loadData() {
+        try {
+          const resp = await fetch('./data/coupons.json?t=' + Date.now());
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const json = await resp.json();
+          coupons = Array.isArray(json.coupons) ? json.coupons : [];
+          updatedAt = json.updated_at || '';
+        } catch (err) {
+          document.getElementById('couponGrid').innerHTML =
+            '<div class="empty-state">加载券列表失败，请刷新页面重试（如果是在电脑本地直接双击打开，请用网址访问）。</div>';
+          return;
+        }
+        render();
+      }
+
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentFilter = tab.getAttribute('data-filter');
+          render();
+        });
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        keyword = e.target.value;
+        render();
+      });
+
+      document.getElementById('btnShare').addEventListener('click', () => {
+        const shareUrl = location.origin + location.pathname;
+        const text = `美团外卖 & 淘宝闪购每日免费领大额券，免登录直接领：${shareUrl}`;
+        const ok = copyTextSyncFirst(text);
+        showToast(ok ? '✅ 领券网址已复制！直接发到微信群或好友，点开就能领' : '请直接复制浏览器顶部网址发给朋友');
+      });
+
+      document.getElementById('btnInstallGuide').addEventListener('click', () => openModal('guideModal'));
+
+      document.getElementById('couponGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const item = coupons.find(c => c.id === id);
+        if (!item) return;
+
+        if (action === 'check') toggleClaimed(id);
+        else if (action === 'primary') handlePrimaryClick(item);
+        else if (action === 'detail') {
+          if (ENV === 'desktop' && item.tkl && btn.textContent.includes('口令')) {
+            const ok = copyTextSyncFirst(item.tkl.trim());
+            showToast(ok ? '✅ 领券口令已复制' : '复制失败');
+          } else if (ENV === 'desktop' && !item.tkl && isSafeHttpUrl(item.url)) {
+            window.open(item.url.trim(), '_blank', 'noopener,noreferrer');
+          } else {
+            openDetailModal(item, false);
+          }
+        }
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(bg => {
+        bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); });
+      });
+
+      renderEnvBanner();
+      loadData();
+    })();
+  </script>
+</body>
+</html>
