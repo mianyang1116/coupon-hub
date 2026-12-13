@@ -1,0 +1,17 @@
+{
+  "name": "自用领券小助手（美团 & 淘宝闪购）",
+  "short_name": "自用领券",
+  "description": "极简跨端自用领券导航页，支持网页、iOS、Android，纯官方入口聚合，不碰风控红线。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F6F8",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
